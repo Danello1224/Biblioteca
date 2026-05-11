@@ -1,0 +1,394 @@
+---------------------------------------------------------------------------------------------
+--------Creacion de usuario------------------------------------------------------------------
+--Creacion de un nuevo usuario exclusivamente para el proyecto:
+
+--Se inicia sesion como administrador para crear al usuario
+
+system/oracle19c
+
+--Se verfica el espacio para el usuario, sera el mismo que el de curso
+
+select tablespace_name from user_tablespaces;
+
+--Se comprueban los archivos
+
+select file_name from dba_data_files;
+
+--Se crea el usuario donde se generara el proyecto
+
+create user proyectofin identified by proyectofin default tablespace usuariosBD temporary tablespace temp quota unlimited on usuariosBD;
+
+--Se comprueba la creacion del usuario
+
+select username from all_users;
+
+--Se le otorgan los permisos necesarios
+
+grant connect,resource,create view,create any index to proyectofin;
+
+--Se inicia sesion en el usuario
+
+connect proyectofin/proyectofin;
+
+--Se verifica que no haya tablas existentes
+
+select table_name from user_tables;
+
+---------------------------------------------------------------------------------------------
+-------Creacion de tablas -------------------------------------------------------------------
+
+CREATE TABLE material(
+idMaterial CHAR(4),
+titulo VARCHAR2(50) NOT NULL,
+colocacion VARCHAR2(20) NOT NULL,
+ubicacion VARCHAR2(30) NOT NULL,
+CONSTRAINT pk_material PRIMARY KEY (idMaterial));
+
+CREATE TABLE autor(
+cveAutor CHAR(5),
+nacionalidad VARCHAR2(20) NOT NULL,
+nombreAut VARCHAR2(20) NOT NULL,
+apPatAut VARCHAR2(20) NOT NULL,
+apMatAut VARCHAR(20),
+CONSTRAINT pk_autor PRIMARY KEY (cveAutor));
+
+CREATE TABLE materialautor(
+idMaterial CHAR(4),
+cveAutor CHAR(5),
+CONSTRAINT fk_material FOREIGN KEY (idMaterial) REFERENCES material ON DELETE CASCADE,
+CONSTRAINT fk_autor FOREIGN KEY (cveAutor) REFERENCES autor ON DELETE CASCADE,
+CONSTRAINT pk_materialautor PRIMARY KEY (idMaterial,cveAutor));
+
+CREATE TABLE tesis(
+idMaterial CHAR(4),
+idTesis CHAR(4) NOT NULL,
+carreratema VARCHAR2(30)NOT NULL,
+anopublicacion DATE NOT NULL,
+CONSTRAINT pk_tesis PRIMARY KEY (idMaterial),
+CONSTRAINT fk_tesis FOREIGN KEY (idMaterial) REFERENCES material ON DELETE CASCADE,
+CONSTRAINT uk_tesis UNIQUE (idTesis));
+
+CREATE TABLE director(
+idDirector CHAR(6),
+nombreDir VARCHAR2(20) NOT NULL,
+ApPatDir VARCHAR2(20) NOT NULL,
+ApMatDir VARCHAR2(20),
+gradoAcademico VARCHAR2(20) NOT NULL,
+CONSTRAINT pk_director PRIMARY KEY (idDirector));
+
+CREATE TABLE tesisDirector(
+idMaterial CHAR(4),
+idDirector CHAR(6),
+CONSTRAINT fk_tesisD FOREIGN KEY (idMaterial) REFERENCES tesis ON DELETE CASCADE,
+CONSTRAINT fk_director FOREIGN KEY (idDirector) REFERENCES director ON DELETE CASCADE,
+CONSTRAINT pk_tesisdirector PRIMARY KEY (idMaterial,idDirector));
+
+CREATE TABLE libro(
+idMaterial CHAR(4),
+ISBN CHAR(13) NOT NULL,
+no_Adquisicion CHAR(5) NOT NULL,
+tema VARCHAR2(30) NOT NULL,
+edicion CHAR(6) NOT NULL,
+CONSTRAINT pk_libro PRIMARY KEY (idMaterial),
+CONSTRAINT fk_libro FOREIGN KEY (idMaterial) REFERENCES material ON DELETE CASCADE,
+CONSTRAINT uk_libro UNIQUE (ISBN));
+
+CREATE TABLE ejemplar(
+no_ejemplar CHAR(6),
+idMaterial CHAR(4),
+estatus VARCHAR2(20) NOT NULL,
+CONSTRAINT pk_ejemplar PRIMARY KEY (no_ejemplar,idMAterial),
+CONSTRAINT fk_ejemplar FOREIGN KEY (idMaterial) REFERENCES material ON DELETE CASCADE,
+CONSTRAINT ck_ejemplar CHECK(estatus IN('DISPONIBLE','PRESTADO','NO_SALE','MANTENIMIENTO')));
+
+CREATE TABLE prestamo(
+cvePrestamo CHAR(4),
+fechaPrestamo DATE DEFAULT SYSDATE,
+fechaDevolucion DATE,
+fechaVencimiento DATE,
+resello NUMBER(1),
+diasAtraso NUMBER(9),
+monto NUMBER(9),
+fechaMulta DATE,
+CONSTRAINT pk_prestamo PRIMARY KEY (cvePrestamo));
+
+CREATE TABLE lector(
+idLector CHAR(4),
+nomLector VARCHAR2(20) NOT NULL,
+apPatLector VARCHAR2(20) NOT NULL,
+apMatLector VARCHAR2(20),
+fechaVigencia DATE,
+fechaAlta DATE DEFAULT SYSDATE NOT NULL,
+adeudo NUMBER(9),
+telefono CHAR(10) NOT NULL,
+calleL VARCHAR2(20) NOT NULL,
+alcaldiaL VARCHAR2(20) NOT NULL,
+coloniaL VARCHAR2(20) NOT NULL,
+tipoLector VARCHAR2(20) NOT NULL,
+CONSTRAINT pk_lector PRIMARY KEY (idLector),
+CONSTRAINT ck_lector CHECK(tipoLector IN('ESTUDIANTE','PROFESOR','INVESTIGADOR')));
+
+CREATE TABLE prestamoLectorEjemplar(
+idLector CHAR(4),
+no_ejemplar CHAR(6),
+idMaterial CHAR(4),
+cvePrestamo CHAR(4),
+No_resellos NUMBER(1),
+diasPrestamo NUMBER(2),
+limiteMaterial NUMBER(2),
+CONSTRAINT fk_prestamoP FOREIGN KEY (cvePrestamo) REFERENCES prestamo,
+CONSTRAINT fk_ejemplarP FOREIGN KEY (no_ejemplar,idMaterial) REFERENCES ejemplar,
+CONSTRAINT fk_lectorP FOREIGN KEY (idLector) REFERENCES lector,
+CONSTRAINT pk_prestamolectorejemplar PRIMARY KEY (idLector,no_ejemplar,idMaterial,cvePrestamo));
+
+
+-------------------------------------------------------------------------------------------
+---- Disparadores y procedimientos--------------------------------------------------------
+
+--Calcula la fecha de vencimiento del lector y la asigna
+CREATE OR REPLACE TRIGGER tgvigenciaLector
+BEFORE INSERT ON lector
+FOR EACH ROW
+BEGIN
+:NEW.fechaVigencia := ADD_MONTHS(:NEW.fechaAlta,12);
+END;
+/
+
+
+--Calcula el limite de materiales, resellos y dias de prestamo por cada tipo de lector en el prestamo ejemplar lector y si se puede realizar
+CREATE OR REPLACE PROCEDURE actualizarCantidadMaterial (
+p_idLector IN CHAR,p_no_ejemplar IN CHAR,p_idMaterial IN CHAR,p_cvePrestamo IN CHAR)
+AS
+vtipolector VARCHAR2(20);
+vadeudo NUMBER(9);
+BEGIN
+SELECT adeudo INTO vadeudo FROM lector WHERE idLector = p_idLector;
+IF vadeudo > 0 THEN
+RAISE_APPLICATION_ERROR(-20001, 'El lector tiene un adeudo de: ' || vadeudo || ' y no se le puede prestar más material hasta que lo liquide');
+ELSE
+SELECT tipoLector INTO vtipolector FROM lector WHERE idLector = p_idLector;
+IF vtipolector = 'ESTUDIANTE' THEN
+UPDATE prestamolectorejemplar
+SET limiteMaterial = 3, No_resellos = 1, diasPrestamo = 8
+WHERE idLector = p_idLector AND no_ejemplar = p_no_ejemplar AND idMaterial = p_idMaterial AND cvePrestamo = p_cvePrestamo;
+ELSIF vtipolector = 'PROFESOR' THEN
+UPDATE prestamolectorejemplar
+SET limiteMaterial = 5, No_resellos = 2, diasPrestamo = 15
+WHERE idLector = p_idLector AND no_ejemplar = p_no_ejemplar AND idMaterial = p_idMaterial AND cvePrestamo = p_cvePrestamo;
+ELSIF vtipolector = 'INVESTIGADOR' THEN
+UPDATE prestamolectorejemplar
+SET limiteMaterial = 10, No_resellos = 3, diasPrestamo = 30
+WHERE idLector = p_idLector AND no_ejemplar = p_no_ejemplar AND idMaterial = p_idMaterial AND cvePrestamo = p_cvePrestamo;
+END IF;
+END IF;
+COMMIT;
+END actualizarCantidadMaterial;
+/
+
+
+
+
+---Procedimiento de insercion de datos en tabla prestamo
+CREATE OR REPLACE TRIGGER tgfechaPrestamo
+AFTER INSERT OR UPDATE ON prestamoLectorEjemplar
+FOR EACH ROW
+DECLARE
+vfechaVencimiento DATE;
+vfechaPrestamo DATE;
+vdiasPrestamo NUMBER(2);
+vresellos NUMBER(1);
+BEGIN
+vfechaPrestamo := SYSDATE;
+vdiasPrestamo := :NEW.diasPrestamo; 
+vfechaVencimiento := vfechaPrestamo + vdiasPrestamo;
+UPDATE prestamo
+SET fechaPrestamo = vfechaPrestamo, fechavencimiento = vfechavencimiento, resello = :NEW.no_resellos
+WHERE cvePrestamo=:NEW.cvePrestamo;
+END;
+/
+
+
+--Trigger que actuliza el estatus
+CREATE OR REPLACE TRIGGER actualizar_estatus_ejemplar
+BEFORE INSERT ON prestamoLectorEjemplar
+FOR EACH ROW
+BEGIN
+    UPDATE ejemplar
+    SET estatus = 'PRESTADO'
+    WHERE no_ejemplar = :new.no_ejemplar AND idMaterial = :new.idMaterial;
+END;
+/
+
+
+--Trigger que actualiza la devolucion y guarda o elimina en prestamo ademas de calcular multa y asignar el adeudo al lector con base a lo que devuelve, actualiza tambien el estado del ejemplar
+
+CREATE OR REPLACE TRIGGER tgdevolucion
+BEFORE DELETE ON prestamoLectorEjemplar
+FOR EACH ROW
+DECLARE
+vfechaDevolucion DATE :=SYSDATE;
+vfechaVencimiento DATE;
+vdiasAtraso NUMBER(9);
+vMontoMulta NUMBER(9);
+BEGIN
+SELECT fechavencimiento 
+INTO vfechaVencimiento 
+from prestamo
+WHERE cvePrestamo = :OLD.cvePrestamo;
+IF TRUNC(vfechaVencimiento) >= TRUNC(vFechaDevolucion) THEN
+DELETE FROM prestamo
+WHERE cvePrestamo = :OLD.cvePrestamo;
+ELSE
+vdiasAtraso := vfechaDevolucion - vfechaVencimiento;
+vMontoMulta := vdiasAtraso*10;
+UPDATE prestamo
+SET fechaDevolucion =vfechaDevolucion,
+diasAtraso = vdiasAtraso, monto =vMontoMulta , fechaMulta =vfechaDevolucion
+WHERE cvePrestamo = :OLD.cvePrestamo;
+UPDATE lector
+SET adeudo=adeudo+ vmontomulta
+WHERE idlector= :OLD.idLector;
+END IF;
+UPDATE ejemplar
+SET estatus = 'DISPONIBLE'
+WHERE no_ejemplar = :OLD.no_ejemplar AND idMaterial = :OLD.idMaterial;
+END;
+/
+
+
+-- Procedimiento para realizar un resello
+CREATE OR REPLACE PROCEDURE spReselloPrestamo(
+p_cvePrestamo IN CHAR)
+AS
+vfechaVencimiento DATE;
+vdiasPrestamo NUMBER(2);
+vfechaResello DATE;
+vresello NUMBER(1);
+BEGIN
+SELECT fechaVencimiento
+INTO vfechaVencimiento
+FROM prestamo
+WHERE cveprestamo = p_cvePrestamo;
+SELECT diasPrestamo,no_resellos
+INTO vdiasPrestamo,vresello
+FROM prestamolectorejemplar
+WHERE cveprestamo =p_cvePrestamo;
+vfechaResello := SYSDATE;
+IF vresello > 0 THEN
+IF TRUNC(vfechaResello) = TRUNC(vfechaVencimiento) THEN
+UPDATE prestamo
+SET fechaPrestamo = vfechaResello, fechaVencimiento=vfechaResello + vdiasPrestamo,resello= resello-1
+WHERE cvePrestamo = p_cvePrestamo;
+UPDATE prestamoLectorEjemplar
+SET no_resellos = no_resellos -1
+WHERE cvePrestamo = p_cvePrestamo;
+COMMIT;
+ELSE
+RAISE_APPLICATION_ERROR(-20001,'El resello solo puede realizarse en la fecha de vencimiento');
+END IF;
+ELSE
+RAISE_APPLICATION_ERROR(-20001,'No se cuenta con mas resellos, porfavor devuelva el libro o se le aplicara una multa, Gracias');
+END IF;
+COMMIT;
+END spReselloPrestamo;
+/
+
+
+CREATE OR REPLACE PROCEDURE spIngresaDatoPrestamo(
+p_idLector IN CHAR,p_no_ejemplar IN CHAR,p_idMaterial IN CHAR,p_cvePrestamo IN CHAR)
+AS
+vestatus VARCHAR2(20);
+BEGIN
+SELECT estatus
+INTO vestatus
+FROM ejemplar
+WHERE no_ejemplar = p_no_ejemplar AND idmaterial=p_idmaterial;
+IF vestatus = 'DISPONIBLE' THEN
+INSERT INTO prestamo(cvePrestamo)
+VALUES(p_cvePrestamo);
+INSERT INTO prestamolectorejemplar(idLector, no_ejemplar, idMaterial, cveprestamo)
+VALUES(p_idLector, p_no_ejemplar, p_idMaterial, p_cveprestamo);
+actualizarCantidadMaterial(p_idLector, p_no_ejemplar, p_idMaterial, p_cvePrestamo);
+ELSE
+RAISE_APPLICATION_ERROR(-20001,'Este ejemplar se encuentra en prestamo');
+END IF;
+COMMIT;
+END spIngresaDatoPrestamo;
+/
+
+
+CREATE OR REPLACE PROCEDURE spDevolucion(
+p_idLector IN CHAR,p_no_ejemplar IN CHAR,p_idMaterial IN CHAR,p_cvePrestamo IN CHAR)
+AS
+BEGIN
+DELETE FROM prestamolectorejemplar
+WHERE idLector = p_idLector
+AND no_ejemplar = p_no_ejemplar
+AND idMaterial = p_idMaterial
+AND cvePrestamo = p_cvePrestamo;
+COMMIT;
+END spdevolucion;
+/
+
+CREATE OR REPLACE PROCEDURE spPago(
+p_idLector IN CHAR,p_adeudo IN NUMBER)
+AS
+vadeudo NUMBER;
+BEGIN
+SELECT adeudo
+INTO vadeudo
+FROM lector
+WHERE idLector=p_idlector;
+IF vadeudo = 0 THEN
+DBMS_OUTPUT.PUT_LINE('No tiene adeudo, puede pedir prestamos');
+ELSE
+IF p_adeudo >= vadeudo THEN
+UPDATE lector
+SET adeudo=0
+WHERE idLector = p_idLector;
+DBMS_OUTPUT.PUT_LINE('Gracias por pagar ahora puede solicitar mas prestamos');
+ELSE
+UPDATE lector
+SET adeudo=vadeudo-p_adeudo
+WHERE idLector = p_idLector;
+vadeudo:=vadeudo-p_adeudo;
+DBMS_OUTPUT.PUT_LINE('Gracias por su pago, aun le falta por liquidar: '||vadeudo);
+END IF;
+END IF;
+COMMIT;
+END spPago;
+/
+
+--Evitar duplicidad en libros y tesis
+
+CREATE OR REPLACE TRIGGER tgLibroNoTesis
+BEFORE INSERT OR UPDATE ON libro
+FOR EACH ROW
+DECLARE
+vtesisE NUMBER;
+BEGIN 
+SELECT COUNT(*)
+INTO vtesisE
+FROM tesis
+WHERE idMaterial = :NEW.idMaterial;
+IF vtesisE > 0 THEN
+RAISE_APPLICATION_ERROR(-20001,'Un libro no puede ser tambien una tesis');
+END IF;
+END;
+/
+
+CREATE OR REPLACE TRIGGER tgTesisNoLibro
+BEFORE INSERT OR UPDATE ON tesis
+FOR EACH ROW
+DECLARE
+vlibroE NUMBER;
+BEGIN 
+SELECT COUNT(*)
+INTO vlibroE
+FROM libro
+WHERE idMaterial = :NEW.idMaterial;
+IF vlibroE > 0 THEN
+RAISE_APPLICATION_ERROR(-20001,'Una tesis no puede ser tambien un libro');
+END IF;
+END;
+/

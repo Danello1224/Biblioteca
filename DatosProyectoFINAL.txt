@@ -1,0 +1,178 @@
+-- Datos para la tabla 'material'
+INSERT INTO material (idMaterial, titulo, colocacion, ubicacion) VALUES
+('M001', 'El Señor de los Anillos', 'Estante 3B', 'Sala de Ficción');
+
+INSERT INTO material (idMaterial, titulo, colocacion, ubicacion) VALUES
+('M002', 'Introducción a la Economía', 'Estantería 2A', 'Sección de Economía');
+
+INSERT INTO material (idMaterial, titulo, colocacion, ubicacion) VALUES
+('M003', 'Programación Avanzada en Java', 'Estante 5C', 'Laboratorio de Informática');
+
+INSERT INTO material (idMaterial, titulo, colocacion, ubicacion) VALUES
+('M004', 'Historia Antigua de Grecia', 'Sección Historia', 'Sala de Historia');
+
+INSERT INTO material (idMaterial, titulo, colocacion, ubicacion) VALUES
+('M005', 'Atlas de Biología Celular', 'Estante 4D', 'Laboratorio de Biología');
+
+-- Datos para la tabla 'autor'
+INSERT INTO autor (cveAutor, nacionalidad, nombreAut, apPatAut, apMatAut) VALUES
+('A0001', 'Británica', 'J.R.R.', 'Tolkien', NULL);
+
+INSERT INTO autor (cveAutor, nacionalidad, nombreAut, apPatAut, apMatAut) VALUES
+('A0002', 'Estadounidense', 'Paul', 'Samuelson', NULL);
+
+INSERT INTO autor (cveAutor, nacionalidad, nombreAut, apPatAut, apMatAut) VALUES
+('A0003', 'Española', 'María', 'González', 'Pérez');
+
+INSERT INTO autor (cveAutor, nacionalidad, nombreAut, apPatAut, apMatAut) VALUES
+('A0004', 'Griega', 'Alexandre', 'Papadopoulos', NULL);
+
+INSERT INTO autor (cveAutor, nacionalidad, nombreAut, apPatAut, apMatAut) VALUES
+('A0005', 'Francés', 'Jacques', 'Leclerc', NULL);
+
+-- Datos para la tabla 'materialautor'
+INSERT INTO materialautor (idMaterial, cveAutor) VALUES
+('M001', 'A0001');
+
+INSERT INTO materialautor (idMaterial, cveAutor) VALUES
+('M002', 'A0002');
+
+INSERT INTO materialautor (idMaterial, cveAutor) VALUES
+('M003', 'A0002');
+
+INSERT INTO materialautor (idMaterial, cveAutor) VALUES
+('M004', 'A0004');
+
+INSERT INTO materialautor (idMaterial, cveAutor) VALUES
+('M005', 'A0005');
+
+-- Datos para la tabla 'tesis'
+INSERT INTO tesis (idMaterial, idTesis, carreratema, anopublicacion) VALUES
+('M002', 'TES1', 'Economía Internacional', TO_DATE('2021', 'YYYY'));
+
+INSERT INTO tesis (idMaterial, idTesis, carreratema, anopublicacion) VALUES
+('M003', 'TES2', 'Desarrollo de Software', TO_DATE('2023', 'YYYY'));
+
+INSERT INTO tesis (idMaterial, idTesis, carreratema, anopublicacion) VALUES
+('M004', 'TES3', 'Civilizaciones Antiguas', TO_DATE('2020', 'YYYY'));
+
+-- Datos para la tabla 'director'
+INSERT INTO director (idDirector, nombreDir, ApPatDir, ApMatDir, gradoAcademico) VALUES
+('DIR001', 'Ana', 'Gómez', 'Pérez', 'Doctorado');
+
+INSERT INTO director (idDirector, nombreDir, ApPatDir, ApMatDir, gradoAcademico) VALUES
+('DIR002', 'Carlos', 'Sánchez', 'García', 'Maestría');
+
+INSERT INTO director (idDirector, nombreDir, ApPatDir, ApMatDir, gradoAcademico) VALUES
+('DIR003', 'María', 'Martínez', NULL, 'Doctorado');
+
+-- Datos para la tabla 'tesisDirector'
+INSERT INTO tesisDirector (idMaterial, idDirector) VALUES
+('M002', 'DIR001');
+
+INSERT INTO tesisDirector (idMaterial, idDirector) VALUES
+('M003', 'DIR002');
+
+INSERT INTO tesisDirector (idMaterial, idDirector) VALUES
+('M004', 'DIR003');
+
+-- Datos para la tabla 'libro'
+INSERT INTO libro (idMaterial, ISBN, no_Adquisicion, tema, edicion) VALUES
+('M001', '978-026110236', 'ADQ01', 'Fantasía Épica', 'Edic25');
+
+INSERT INTO libro (idMaterial, ISBN, no_Adquisicion, tema, edicion) VALUES
+('M005', '978-849111332', 'ADQ05', 'Biología Celular', 'Edic5');
+
+-- Datos para la tabla 'ejemplar'
+INSERT INTO ejemplar (no_ejemplar, idMaterial, estatus) VALUES
+('EJ001', 'M001', 'DISPONIBLE');
+
+INSERT INTO ejemplar (no_ejemplar, idMaterial, estatus) VALUES
+('EJ002', 'M002', 'DISPONIBLE');
+
+INSERT INTO ejemplar (no_ejemplar, idMaterial, estatus) VALUES
+('EJ003', 'M003', 'DISPONIBLE');
+
+INSERT INTO ejemplar (no_ejemplar, idMaterial, estatus) VALUES
+('EJ004', 'M004', 'DISPONIBLE');
+
+INSERT INTO ejemplar (no_ejemplar, idMaterial, estatus) VALUES
+('EJ005', 'M005', 'DISPONIBLE');
+
+-- Datos para lector
+INSERT INTO lector (idLector, nomLector, apPatLector, apMatLector, adeudo, telefono, calleL, alcaldiaL, coloniaL, tipoLector) VALUES
+('L001', 'María', 'González', 'López', 0, '1234567890', 'Calle Principal', 'Centro', 'Ciudad Nueva', 'ESTUDIANTE');
+
+INSERT INTO lector (idLector, nomLector, apPatLector, apMatLector, adeudo, telefono, calleL, alcaldiaL, coloniaL, tipoLector) VALUES
+('L002', 'Juan', 'Martínez', 'Ramírez', 0, '9876543210', 'Avenida del Bosque', 'Bosques del Valle', 'Pueblo Mágico', 'PROFESOR');
+
+INSERT INTO lector (idLector, nomLector, apPatLector, apMatLector, adeudo, telefono, calleL, alcaldiaL, coloniaL, tipoLector) VALUES
+('L003', 'Ana', 'Sánchez', 'García', 0, '6549873210', 'Calle del Sol', 'Residencia Primavera', 'Villa Jardín', 'ESTUDIANTE');
+
+INSERT INTO lector (idLector, nomLector, apPatLector, apMatLector, adeudo, telefono, calleL, alcaldiaL, coloniaL, tipoLector) VALUES
+('L004', 'Carlos', 'López', 'Pérez', 0, '7894561230', 'Avenida Libertad', 'Colonia Libertad', 'Libertad', 'INVESTIGADOR');
+
+INSERT INTO lector (idLector, nomLector, apPatLector, apMatLector, adeudo, telefono, calleL, alcaldiaL, coloniaL, tipoLector) VALUES
+('L005', 'Laura', 'Fernández', 'Díaz', 0, '3698521470', 'Calle Robles', 'Barrio Antiguo', 'Viejo Pueblo', 'ESTUDIANTE');
+
+----------------------------------------------------------------------------------------------------------------- INSERCION EN PRESTAMOLECTOREJEMPLAR----------------------------
+
+-- Ejemplo 1
+EXEC spIngresaDatoPrestamo('L001', 'EJ001', 'M001', 'P001');
+EXEC spDevolucion('L001', 'EJ001', 'M001', 'P001');
+EXEC spReselloPrestamo('P001');
+EXEC spPago('L001', 100);
+
+-- Ejemplo 2
+EXEC spIngresaDatoPrestamo('L002', 'EJ002', 'M002', 'P002');
+EXEC spDevolucion('L002', 'EJ002', 'M002', 'P002');
+EXEC spReselloPrestamo('P002');
+EXEC spPago('L002', 80);
+
+-- Ejemplo 3
+EXEC spIngresaDatoPrestamo('L003', 'EJ003', 'M003', 'P003');
+EXEC spDevolucion('L003', 'EJ003', 'M003', 'P003');
+EXEC spReselloPrestamo('P003');
+EXEC spPago('L003', 50);
+
+-- Ejemplo 4
+EXEC spIngresaDatoPrestamo('L004', 'EJ004', 'M004', 'P004');
+EXEC spDevolucion('L004', 'EJ004', 'M004', 'P004');
+EXEC spReselloPrestamo('P004');
+EXEC spPago('L004', 120);
+
+-- Ejemplo 5
+EXEC spIngresaDatoPrestamo('L005', 'EJ005', 'M005', 'P005');
+EXEC spDevolucion('L005', 'EJ005', 'M005', 'P005');
+EXEC spReselloPrestamo('P005');
+EXEC spPago('L005', 90);
+
+-- Ejemplo 6
+EXEC spIngresaDatoPrestamo('L001', 'EJ001', 'M001', 'P006');
+EXEC spDevolucion('L001', 'EJ001', 'M001', 'P006');
+EXEC spReselloPrestamo('P006');
+EXEC spPago('L001', 60);
+
+-- Ejemplo 7
+EXEC spIngresaDatoPrestamo('L002', 'EJ002', 'M002', 'P007');
+EXEC spDevolucion('L002', 'EJ002', 'M002', 'P007');
+EXEC spReselloPrestamo('P007');
+EXEC spPago('L002', 40);
+
+-- Ejemplo 8
+EXEC spIngresaDatoPrestamo('L003', 'EJ003', 'M003', 'P008');
+EXEC spDevolucion('L003', 'EJ003', 'M003', 'P008');
+EXEC spReselloPrestamo('P008');
+EXEC spPago('L003', 75);
+
+-- Ejemplo 9
+EXEC spIngresaDatoPrestamo('L004', 'EJ004', 'M004', 'P009');
+EXEC spDevolucion('L004', 'EJ004', 'M004', 'P009');
+EXEC spReselloPrestamo('P009');
+EXEC spPago('L004', 110);
+
+-- Ejemplo 10
+EXEC spIngresaDatoPrestamo('L005', 'EJ005', 'M005', 'P010');
+EXEC spDevolucion('L005', 'EJ005', 'M005', 'P010');
+EXEC spReselloPrestamo('P010');
+EXEC spPago('L005', 30);
